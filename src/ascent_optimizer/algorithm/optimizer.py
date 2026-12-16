@@ -125,7 +125,7 @@ class SlsqpOptimizer:
     """
 
     max_iterations: int = 100
-    tolerance: float = 1e-4
+    tolerance: float = 5e-4
     finite_difference_step: float = 1e-5
 
     def minimize(

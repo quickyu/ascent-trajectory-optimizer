@@ -93,7 +93,7 @@ def format_trajectory_summary(solution: AscentSolution, target: TargetOrbit) -> 
     )
     rows = [
         ("Payload to target orbit", f"{solution.payload_mass_kg:.0f} kg"),
-        ("Target orbit", f"{target.altitude_m / 1000:.0f} km circular"),
+        ("Target orbit", f"PE {target.periapsis_altitude_m / 1000:.0f} km, AP {target.apoapsis_altitude_m / 1000:.0f} km"),
         ("Pitch kick time", f"{parameters.pitch_kick_time_s:.2f} s"),
         ("Pitch kick angle", f"{parameters.pitch_kick_angle_deg:.3f} deg"),
         ("First stage cut-off time", f"{trace.time_s[meco]:.1f} s"),

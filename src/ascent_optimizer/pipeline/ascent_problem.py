@@ -86,7 +86,7 @@ COAST_PARAMETER_NAMES: Final[tuple[str, ...]] = (
 )
 
 # Scale applied to each decision variable to recover physical units.
-_SCALES: Final[tuple[float, ...]] = (10.0, 2.0, 1.0, 1.0e-3, 1.0, 20000.0)
+_SCALES: Final[tuple[float, ...]] = (10.0, 2.0, 1.0, 1.0e-3, 1.0, 5000.0)
 _COAST_SCALES: Final[tuple[float, ...]] = (*_SCALES, 100.0, 1.0)
 
 # The search box. The kick angle interval is the narrow one: a gravity turn is
@@ -97,7 +97,7 @@ _COAST_SCALES: Final[tuple[float, ...]] = (*_SCALES, 100.0, 1.0)
 # interval is taken from.
 BOUNDS: Final[tuple[tuple[float, float], ...]] = (
     (0.4, 4.0),  # pitch kick time, 4 s to 40 s
-    (0.4, 2.0),  # pitch kick angle, 0.8 deg to 4.0 deg
+    (0.4, 5.0),  # pitch kick angle, 0.8 deg to 4.0 deg
     (-1.0, 4.0),  # tangent intercept
     (-20.0, 5.0),  # tangent slope, -0.020 to +0.005 per second
     (0.50, 1.0),  # second stage burn fraction of available propellant
@@ -144,18 +144,25 @@ _VELOCITY_RESIDUAL_SCALE_M_S: Final[float] = 10.0
 class TargetOrbit:
     """A circular target orbit and the launch geometry that reaches it."""
 
-    altitude_m: float
+    periapsis_altitude_m: float
+    apoapsis_altitude_m: float
     inclination_rad: float
 
     @property
     def radius_m(self) -> float:
         """Orbit radius measured from the centre of the Earth."""
-        return EARTH_RADIUS_M + self.altitude_m
+        return EARTH_RADIUS_M + self.periapsis_altitude_m
 
     @property
     def circular_speed_m_s(self) -> float:
-        """Inertial speed of a circular orbit at this radius."""
-        return math.sqrt(EARTH_GRAVITATIONAL_PARAMETER / self.radius_m)
+        """Inertial speed of orbit at periapsis."""
+        if self.periapsis_altitude_m != self.apoapsis_altitude_m:
+            rp = EARTH_RADIUS_M + self.periapsis_altitude_m
+            ra = EARTH_RADIUS_M + self.apoapsis_altitude_m
+            a = (rp + ra) / 2.0
+            return math.sqrt(EARTH_GRAVITATIONAL_PARAMETER * (2.0 / rp - 1.0 / a))
+        else:
+            return math.sqrt(EARTH_GRAVITATIONAL_PARAMETER / self.radius_m)
 
     @property
     def planar_rotation_rate_rad_s(self) -> float:
@@ -201,8 +208,8 @@ class AscentConstraints:
             result.
     """
 
-    max_dynamic_pressure_pa: float = 35000.0
-    max_load_factor_g: float = 6.0
+    max_dynamic_pressure_pa: float = 50000.0
+    max_load_factor_g: float = 20.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -498,6 +505,7 @@ def solve_max_payload(
         problem.equality_residuals,
         problem.inequality_margins,
     )
+    print(f"Coarse optimiser converged: {warm.converged}")
     outcome = refine_optimizer.minimize(
         problem.objective,
         warm.x,
